@@ -11,6 +11,10 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 export const CONFIG = {
   PORT: parseInt(process.env.PORT || '3001', 10),
+  CORS_ORIGINS: (process.env.CORS_ORIGINS || 'http://localhost:5173')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
   DATABASE_URL:
     process.env.DATABASE_URL ||
     'postgres://postgres:postgrespassword@localhost:5434/cortex',

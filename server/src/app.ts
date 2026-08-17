@@ -18,7 +18,15 @@ export function createApp() {
   // Standard middleware
   app.use(
     cors({
-      origin: '*',
+      origin: (origin, callback) => {
+        // Permit non-browser clients without an Origin header, while limiting
+        // browser requests to explicitly configured frontend origins.
+        if (!origin || CONFIG.CORS_ORIGINS.includes(origin)) {
+          callback(null, true);
+          return;
+        }
+        callback(new Error('Origin is not allowed by CORS policy.'));
+      },
       methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization', 'x-demo-access-key', 'x-api-key'],
     })
@@ -55,17 +63,11 @@ export function createApp() {
 
   // Protected API routes with rate limit and multi-user / demo auth
   app.use('/api', limiter, authMiddleware);
-  app.use('/projects', limiter, authMiddleware);
 
   // Mount API routes
   app.use('/api/projects', projectsRouter);
   app.use('/api/projects', chatRouter);
   app.use('/api/projects', conversationsRouter);
-
-  // Direct routes matching specification
-  app.use('/projects', projectsRouter);
-  app.use('/projects', chatRouter);
-  app.use('/projects', conversationsRouter);
 
   // Global Error Handler
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {

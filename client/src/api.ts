@@ -3,14 +3,16 @@ import { Project, SourceCitation, ConfidenceSignal, Conversation, ServerMessage,
 const API_BASE = '/api';
 
 export function getApiKey(): string {
-  return localStorage.getItem('cortex_api_key') || localStorage.getItem('cortex_demo_key') || '';
+  return sessionStorage.getItem('cortex_api_key') || sessionStorage.getItem('cortex_demo_key') || '';
 }
 
 export function saveApiKey(key: string): void {
+  sessionStorage.removeItem('cortex_api_key');
+  sessionStorage.removeItem('cortex_demo_key');
   if (key.startsWith('ctx_')) {
-    localStorage.setItem('cortex_api_key', key);
+    sessionStorage.setItem('cortex_api_key', key);
   } else {
-    localStorage.setItem('cortex_demo_key', key);
+    sessionStorage.setItem('cortex_demo_key', key);
   }
 }
 

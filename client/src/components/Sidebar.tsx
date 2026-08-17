@@ -190,7 +190,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 placeholder="ctx_... or demo access key"
                 value={apiKeyInput}
                 onChange={(e) => setApiKeyInput(e.target.value)}
-                style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border)', background: 'var(--surface)', marginBottom: '16px' }}
+                style={{ width: '100%', marginBottom: '16px' }}
               />
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>

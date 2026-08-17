@@ -56,6 +56,12 @@ conversationsRouter.get(
     try {
       const { projectId, conversationId } = req.params;
 
+      const project = await vectorStore.getProjectById(projectId, req.user?.id);
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+
       const conversation = await conversationService.getConversation(
         conversationId,
         projectId
@@ -137,6 +143,13 @@ conversationsRouter.delete(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { projectId, conversationId } = req.params;
+
+      const project = await vectorStore.getProjectById(projectId, req.user?.id);
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+
       const deleted = await conversationService.deleteConversation(conversationId, projectId);
       if (!deleted) {
         res.status(404).json({ error: 'Conversation not found' });

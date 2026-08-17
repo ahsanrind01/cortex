@@ -9,6 +9,8 @@
   --bg-input: #171a16;
   --border-subtle: rgba(232, 226, 211, 0.12);
   --border-strong: rgba(232, 226, 211, 0.22);
+  --border: var(--border-subtle);
+  --surface: var(--bg-input);
   --border-focus: rgba(208, 122, 71, 0.72);
   --text-primary: #f2eee4;
   --text-secondary: #b7b5aa;
