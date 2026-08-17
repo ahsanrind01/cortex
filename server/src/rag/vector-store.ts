@@ -361,12 +361,12 @@ export class VectorStore {
   }
 
   /**
-   * List all projects, optionally filtered by user_id
+   * List all projects, optionally filtered strictly by user_id
    */
   async getProjects(userId?: string | null): Promise<ProjectRecord[]> {
     if (userId) {
       const res = await query<ProjectRecord>(
-        `SELECT * FROM projects WHERE user_id = $1 OR user_id IS NULL ORDER BY created_at DESC;`,
+        `SELECT * FROM projects WHERE user_id = $1 ORDER BY created_at DESC;`,
         [userId]
       );
       return res.rows;
@@ -378,12 +378,12 @@ export class VectorStore {
   }
 
   /**
-   * Get single project by ID, optionally verifying userId
+   * Get single project by ID, strictly verifying userId when provided
    */
   async getProjectById(projectId: string, userId?: string | null): Promise<ProjectRecord | null> {
     if (userId) {
       const res = await query<ProjectRecord>(
-        `SELECT * FROM projects WHERE id = $1 AND (user_id = $2 OR user_id IS NULL);`,
+        `SELECT * FROM projects WHERE id = $1 AND user_id = $2;`,
         [projectId, userId]
       );
       return res.rows[0] || null;
@@ -401,7 +401,7 @@ export class VectorStore {
   async deleteProject(projectId: string, userId?: string | null): Promise<boolean> {
     if (userId) {
       const res = await query(
-        `DELETE FROM projects WHERE id = $1 AND (user_id = $2 OR user_id IS NULL);`,
+        `DELETE FROM projects WHERE id = $1 AND user_id = $2;`,
         [projectId, userId]
       );
       return (res.rowCount ?? 0) > 0;

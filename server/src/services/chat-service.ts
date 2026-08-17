@@ -185,14 +185,15 @@ CRITICAL OPERATIONAL RULES:
   async chat(
     projectId: string,
     question: string,
-    conversationHistory: ConversationMessage[] = []
+    conversationHistory: ConversationMessage[] = [],
+    userId?: string | null
   ): Promise<ChatResponse> {
     const cleanQuestion = question.trim();
     if (!cleanQuestion) {
       throw new Error('Question cannot be empty.');
     }
 
-    const project = await vectorStore.getProjectById(projectId);
+    const project = await vectorStore.getProjectById(projectId, userId);
     if (!project) {
       throw new Error(`Project with ID '${projectId}' was not found.`);
     }
@@ -291,14 +292,15 @@ Please provide a grounded answer based strictly on the above context:`;
   async streamChat(
     projectId: string,
     question: string,
-    conversationHistory: ConversationMessage[] = []
+    conversationHistory: ConversationMessage[] = [],
+    userId?: string | null
   ): Promise<StreamChatResult> {
     const cleanQuestion = question.trim();
     if (!cleanQuestion) {
       throw new Error('Question cannot be empty.');
     }
 
-    const project = await vectorStore.getProjectById(projectId);
+    const project = await vectorStore.getProjectById(projectId, userId);
     if (!project) {
       throw new Error(`Project with ID '${projectId}' was not found.`);
     }

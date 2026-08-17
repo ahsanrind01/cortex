@@ -1,6 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { chatService } from '../services/chat-service.js';
 import { conversationService } from '../services/conversation-service.js';
+import { vectorStore } from '../rag/vector-store.js';
 
 export const chatRouter = Router();
 
@@ -9,15 +10,28 @@ async function handleChatRequest(req: Request, res: Response, next: NextFunction
   try {
     const { projectId } = req.params;
     const { question, conversationId } = req.body;
+    const userId = req.user?.id;
 
     if (!question || typeof question !== 'string' || !question.trim()) {
       res.status(400).json({ error: 'A non-empty question string is required in the request body.' });
       return;
     }
 
-    // Load conversation history if conversationId is provided
+    // Strict project ownership verification (404 if project doesn't exist or is not owned by user)
+    const project = await vectorStore.getProjectById(projectId, userId);
+    if (!project) {
+      res.status(404).json({ error: `Project '${projectId}' not found` });
+      return;
+    }
+
+    // Load conversation history if conversationId is provided (verifying project scope)
     let conversationHistory: { role: 'user' | 'assistant'; content: string }[] = [];
     if (conversationId) {
+      const conv = await conversationService.getConversation(conversationId, projectId);
+      if (!conv) {
+        res.status(404).json({ error: `Conversation '${conversationId}' not found in project` });
+        return;
+      }
       conversationHistory = await conversationService.getRecentHistory(conversationId, 6);
     }
 
@@ -35,7 +49,8 @@ async function handleChatRequest(req: Request, res: Response, next: NextFunction
       const { textStream, sources, confidence } = await chatService.streamChat(
         projectId,
         question,
-        conversationHistory
+        conversationHistory,
+        userId
       );
 
       // Send initial event with retrieved grounded source citations
@@ -71,7 +86,7 @@ async function handleChatRequest(req: Request, res: Response, next: NextFunction
     }
 
     // Standard JSON response
-    const response = await chatService.chat(projectId, question, conversationHistory);
+    const response = await chatService.chat(projectId, question, conversationHistory, userId);
 
     // Persist messages to conversation if conversationId provided
     if (conversationId) {

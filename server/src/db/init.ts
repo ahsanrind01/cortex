@@ -55,6 +55,20 @@ async function runMigrations(client: import('pg').PoolClient): Promise<void> {
     `);
   }
 
+  // Ensure default demo user exists and backfill any legacy unowned projects (NULL user_id)
+  const demoUserRes = await client.query(`
+    INSERT INTO users (email, api_key, name)
+    VALUES ('demo@cortex.internal', 'ctx_demo_internal_key_default', 'Demo User')
+    ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name
+    RETURNING id;
+  `);
+  const demoUserId = demoUserRes.rows[0]?.id;
+  if (demoUserId) {
+    await client.query(`
+      UPDATE projects SET user_id = $1 WHERE user_id IS NULL;
+    `, [demoUserId]);
+  }
+
   // --- ingestions table ---
   await client.query(`
     CREATE TABLE IF NOT EXISTS ingestions (
