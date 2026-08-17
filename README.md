@@ -1,95 +1,186 @@
 # Cortex — Production RAG Knowledge Chatbot & Engine
 
-> **Point Cortex at any knowledge source (PDFs, Documentation URLs, or GitHub Repositories) and it becomes a conversational assistant grounded strictly in that content, citing exact source chunks, line ranges, and deep links.**
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+[![Node: >=20.0.0](https://img.shields.io/badge/Node.js->=20.0.0-green.svg)](https://nodejs.org/)
+[![Database: PostgreSQL + pgvector](https://img.shields.io/badge/Database-PostgreSQL_16_+_pgvector-336791.svg)](https://github.com/pgvector/pgvector)
+[![Embeddings: Local ONNX](https://img.shields.io/badge/Embeddings-Local_all--MiniLM--L6--v2_(384d)-orange.svg)](https://huggingface.co/Xenova/all-MiniLM-L6-v2)
+[![LLM: Groq Llama 3.3 / GPT-OSS](https://img.shields.io/badge/LLM-Groq_Cloud_API-F05A28.svg)](https://groq.com/)
+
+> **Point Cortex at any knowledge source — PDF/Markdown files, documentation URLs, or public GitHub repositories — and query it interactively with zero hallucination, verifiable citations, deep code links, and streaming responses.**
 
 ---
 
-## 🌟 What's New in Cortex 2.0
+## 📸 Interface Preview
 
-1. **Multi-Source / Incremental Projects**: Ingest multiple heterogeneous sources (e.g. a GitHub repo + internal policy PDFs + documentation URLs) into a single knowledge base over time. Remove individual sources without re-ingesting the whole project.
-2. **Structured Citations with Deep Links**:
-   - **GitHub Chunks**: Exact line ranges (`#L14-L45`) linking directly back to the GitHub repository file.
-   - **Web URLs**: Clean section headings extracted from the DOM displayed alongside matched snippets.
-3. **Scheduled Re-Sync for Live Sources**: Differential ingestion for live URLs and GitHub repos. Compares content hashes and only re-embeds changed chunks rather than re-indexing everything. Background worker periodically checks and re-syncs live sources.
-4. **Agentic Retrieval & Query-Time Tools**: The chat model can dynamically invoke a `refineSearch` tool mid-answer (capped at 2 extra rounds) if initial context is incomplete, and displays search refinement steps to the user.
-5. **Multi-Turn Conversation Memory**: Full conversation history persisted per project. Condenses the last 6 turns into a standalone search query using a fast Groq model before retrieval.
-6. **Hybrid Retrieval with RRF Reranking**: Combines dense vector cosine similarity (`pgvector` HNSW) with PostgreSQL full-text search (`tsvector` + GIN) fused via Reciprocal Rank Fusion (RRF).
-7. **Retrieval Confidence Signal**: Real-time confidence badge (🟢 High / 🟡 Medium / 🔴 Low) computed from retrieval cosine similarity scores.
-8. **Ingestion Deduplication**: SHA-256 content hashing with `ON CONFLICT` upsert preventing duplicate chunks across re-ingestions.
-9. **Code-Aware Chunking**: Specialized AST-like line splitting for TypeScript, Python, Go, Rust, Java, and C++ on function/class boundaries.
-10. **Export & Shareable Answers**: Download full conversations as Markdown files with complete citations, and one-click "Copy with Citations" action.
-11. **Automated RAG Evaluation Harness**: Built-in CLI evaluation framework (`npm run eval`) testing Top-K Recall, Keyword Grounding, and Query Latency.
-12. **Multi-User Support**: User registration and secure API keys (`ctx_...`) scoping projects to `user_id` with seamless demo key fallback for local development.
+```
++-------------------------------------------------------------------------------------------------------------------+
+|  CORTEX [RAG]          |  NexusTrade Architecture (2 sources, 6 chunks)                      [Grounded Streaming] |
+|  [+ New Knowledge]     |  [+ Add Source]  [Export Markdown]  [History]                                            |
+|                        +------------------------------------------------------------------------------------------+
+|  KNOWLEDGE BASES (3)   |                                                                                          |
+|  * NexusTrade Engine   |  👤 User: What Kafka topic handles inbound orders and what language is the engine in?    |
+|    - Spec.md           |                                                                                          |
+|    - github.com/api    |  🤖 Cortex: [🟢 High Confidence]                                                          |
+|  * Forex Academy       |  The NexusTrade matching engine is written in **Go** and processes FIFO orders           |
+|  * Legal & Compliance  |  using lock-free ring-buffers. It consumes incoming orders from the **orders.inbound**    |
+|                        |  Kafka topic.                                                                            |
+|  [Key: ctx_89fa...]    |                                                                                          |
+|  [pgvector + RRF]      |  [QUOTE] Grounded Citations (2)                                                           |
+|                        |  1. [github.com/nexustrade/engine/src/main.go (L24–L68)] (94% match)                     |
+|                        |     "Orders are dequeued from Kafka topic orders.inbound via ring-buffer..."               |
+|                        |  2. [NexusTrade_Architecture_and_Spec.md] — Section: Core Architecture                    |
+|                        |     "Engine components are implemented in Go with sub-millisecond p99 latency."           |
+|                        |                                                                                          |
+|                        |  [Copy with Citations]                                                                   |
+|                        |                                                                                          |
+|                        |  [Ask a question about NexusTrade...]                                             [Send] |
++-------------------------------------------------------------------------------------------------------------------+
+```
 
 ---
 
-## 📸 Demo & Interface
+## 🎯 What is Cortex?
 
-```
-+---------------------------------------------------------------------------------------------------------+
-|  CORTEX [RAG]          |  NexusTrade Architecture (2 sources, 4 chunks)            [Grounded Streaming] |
-|  [+ New Knowledge]     |  [+ Add Source]  [Export MD]  [History]                                        |
-|                        +--------------------------------------------------------------------------------+
-|  KNOWLEDGE BASES (3)   |                                                                                |
-|  * NexusTrade Engine   |  👤 User: What Kafka topics are used for orders and what language is used?     |
-|    - Spec.md           |                                                                                |
-|    - github.com/api    |  🤖 Cortex Assistant: [🟢 High Confidence]                                      |
-|  * Forex Academy       |  The NexusTrade matching engine is written in **Go** and processes FIFO orders |
-|  * Legal & Compliance  |  using ring-buffers. It subscribes to the **orders.inbound** Kafka topic.       |
-|                        |                                                                                |
-|  [Key: ctx_89fa...]    |  [QUOTE] Grounded Citations (2)                                                 |
-|  [pgvector + RRF]      |  1. [github.com/nexustrade/engine/src/main.go (L24-L68)] (94% match)           |
-|                        |     "Orders are dequeued from Kafka topic orders.inbound via ring-buffer..."     |
-|                        |  2. [NexusTrade_Architecture_and_Spec.md] — Section: Core Architecture         |
-|                        |     "Engine components are implemented in Go with sub-millisecond p99 latency." |
-|                        |                                                                                |
-|                        |  [Copy with Citations]                                                         |
-|                        |                                                                                |
-|                        |  [Ask a question about NexusTrade...]                                   [Send] |
-+---------------------------------------------------------------------------------------------------------+
-```
+Generic large language models hallucinate, draw from outdated training cuts, and lack verifiable provenance. **Cortex** is a standalone, production-grade Retrieval-Augmented Generation (RAG) platform designed to ingest proprietary business documents, technical specifications, documentation websites, and code repositories into isolated, multi-tenant knowledge bases.
+
+Every answer generated by Cortex is strictly grounded in retrieved vector and lexical matches, accompanied by clickable source citations with exact GitHub line numbers (`#L14-L45`) or DOM section headers.
+
+---
+
+## 🌟 Key Features & Capabilities
+
+### 1. Multi-Source Knowledge Bases & Incremental Ingestion
+- Ingest heterogeneous sources into a single unified knowledge base over time (e.g. combine an architecture specification PDF, a public documentation URL, and a GitHub backend repo).
+- Manage and prune individual sources and their indexed vector chunks without having to wipe or re-index the parent project.
+
+### 2. Hybrid Retrieval with Reciprocal Rank Fusion (RRF)
+- **Dense Vector Search**: Powered by PostgreSQL `pgvector` using an HNSW index over cosine distance (`<=>`).
+- **Sparse Lexical Search**: PostgreSQL full-text search (`tsvector` + GIN index) for exact keyword and identifier matching.
+- **RRF Reranking**: Automatically fuses dense semantic rankings with sparse lexical rankings ($RRF(d) = \sum \frac{1}{K + r(d)}$) to guarantee high recall for both conceptual queries and exact symbol lookups.
+
+### 3. Structured Citations with GitHub Deep Links
+- **GitHub Code Citations**: Code chunks track exact line ranges (`startLine` to `endLine`) during ingestion, creating direct links (e.g., `https://github.com/owner/repo/blob/main/src/handler.ts#L24-L68`).
+- **Webpage Attributions**: Webpage chunks extracted via Cheerio capture their nearest DOM headings (`h1`–`h3`) to display contextual section titles.
+- **Verbatim Snippets**: Displays source snippets with similarity match percentages.
+
+### 4. Agentic Query Refinement & Tool Calling
+- Incorporates Vercel AI SDK tool calling (`refineSearch`). If the model determines that the initial retrieval context lacks specific technical details or edge-case rules, it can dynamically invoke search refinement passes (up to 2 extra rounds) mid-answer.
+
+### 5. Multi-Turn Conversational Memory
+- Full conversation history is persisted per project in PostgreSQL.
+- Before retrieval, multi-turn dialogue history is condensed into a standalone search query using a fast Groq LLM pass, ensuring context continuity across follow-up questions.
+
+### 6. Idempotent Ingestion & SHA-256 Deduplication
+- Chunks are hashed using SHA-256. Re-ingesting modified documents utilizes `ON CONFLICT (project_id, content_hash)` upserts, avoiding duplicate chunks and reducing re-embedding overhead.
+
+### 7. Differential Live Re-Sync
+- Live sources (URLs and GitHub repos) can be synced on-demand or automatically via a background worker (`SyncService`).
+- Compares content hashes per chunk, embedding only modified or newly created content while pruning deleted chunks.
+
+### 8. Code-Aware Chunking
+- Specialized line boundary splitters for **TypeScript/JavaScript, Python, Go, Rust, Java, and C++**.
+- Breaks code on class declarations, function signatures, interfaces, and decorators rather than arbitrary token boundaries.
+
+### 9. Retrieval Confidence Badges
+- Calculates semantic similarity distributions across retrieved documents and surfaces real-time confidence indicators (🟢 High / 🟡 Medium / 🔴 Low).
+
+### 10. Automated RAG Evaluation Harness
+- Built-in evaluation framework (`npm run eval`) with golden benchmark datasets (`forex-academy`, `nexus-trade`).
+- Measures **Top-K Source Recall**, **Keyword Grounding Precision**, and **End-to-End Latency (ms)**.
+
+### 11. Multi-Tenant Security & API Key Auth
+- Secure user registration generating prefixed API keys (`ctx_...`).
+- Enforces strict project isolation (`WHERE user_id = $1`) with zero cross-tenant leakage.
+- Seamless demo access key fallback for local development.
+
+### 12. Markdown Export & Shareable Answers
+- Export entire conversations as clean Markdown files with timestamps, role tags, and grounded citations.
+- One-click "Copy with Citations" button on every assistant message.
+
+---
+
+## 🧠 Model & Embedding Architecture
+
+| Component | Technology | Configuration & Purpose |
+| :--- | :--- | :--- |
+| **Embeddings** | `@xenova/transformers` | `Xenova/all-MiniLM-L6-v2` (384-dim). Runs locally in-process via ONNX Runtime with **$0 API cost**, 0 network latency, and no external rate limits. |
+| **Vector DB** | PostgreSQL 16 + `pgvector` | HNSW cosine index (`vector_cosine_ops`) + GIN full-text index (`tsvector`). |
+| **LLM Generation** | Groq Cloud API | `openai/gpt-oss-120b` or `llama-3.3-70b-versatile` via Vercel AI SDK (`ai` + `@ai-sdk/groq`). Ultra-low latency streaming with Server-Sent Events (SSE). |
+| **Query Condenser**| Groq Cloud API | `openai/gpt-oss-20b` or `llama-3.1-8b-instant` for fast multi-turn conversational query rewriting. |
 
 ---
 
 ## 🏗️ System Architecture
 
 ```
-┌───────────────────────────────────────────────────────────────────────────┐
-│                           Multi-Source Ingestion                          │
-│   [PDF / Plaintext / MD]      [Webpage URL]        [GitHub Repository]    │
-└─────────────────────────────────────┬─────────────────────────────────────┘
-                                      │ IngestionSource.extract()
-                                      ▼
-┌───────────────────────────────────────────────────────────────────────────┐
-│                          Code-Aware Chunking & Hash                       │
-│   - AST-like boundary splitting (TS/JS, Python, Go, Rust, Java, C++)      │
-│   - Paragraph / section markdown parsing with heading extraction          │
-│   - SHA-256 content hashing for idempotent deduplication                  │
-└─────────────────────────────────────┬─────────────────────────────────────┘
+                                  USER QUERY
                                       │
                                       ▼
-┌───────────────────────────────────────────────────────────────────────────┐
-│                       Local Embeddings (Zero Cost)                        │
-│   - Xenova/all-MiniLM-L6-v2 running in-process via ONNX runtime           │
-│   - 384-dimensional normalized vector representations                     │
-└─────────────────────────────────────┬─────────────────────────────────────┘
+                        ┌───────────────────────────┐
+                        │  Conversation Condenser   │ (Rewrites context history)
+                        └─────────────┬─────────────┘
+                                      │ Standalone Search Query
+                                      ▼
+                        ┌───────────────────────────┐
+                        │    Local Embedder         │ (Xenova/all-MiniLM-L6-v2)
+                        └─────────────┬─────────────┘
+                                      │ Vector Embedding
+                                      ▼
+                        ┌───────────────────────────┐
+                        │ Hybrid Retrieval Engine   │
+                        │ ┌───────────────────────┐ │
+                        │ │ Dense HNSW Vector (<=>)│ │
+                        │ └───────────┬───────────┘ │
+                        │ ┌───────────▼───────────┐ │
+                        │ │ Sparse Full-Text (GIN)│ │
+                        │ └───────────┬───────────┘ │
+                        │ ┌───────────▼───────────┐ │
+                        │ │  RRF Fusion Reranker  │ │
+                        │ └───────────────────────┘ │
+                        └─────────────┬─────────────┘
+                                      │ Top-K Scored & Filtered Chunks
+                                      ▼
+                        ┌───────────────────────────┐
+                        │  Vercel AI SDK StreamText │
+                        │  - Strict Grounding Prompt│
+                        │  - Tool: refineSearch     │
+                        └─────────────┬─────────────┘
                                       │
                                       ▼
-┌───────────────────────────────────────────────────────────────────────────┐
-│                       PostgreSQL + pgvector Engine                        │
-│   - HNSW Cosine Index (<=>) for dense vector search                       │
-│   - GIN Index (search_tsv) for lexical full-text search                   │
-│   - Reciprocal Rank Fusion (RRF) for hybrid reranking                     │
-│   - Strict project_id & user_id isolation                                 │
-└─────────────────────────────────────┬─────────────────────────────────────┘
-                                      │
-                                      ▼
-┌───────────────────────────────────────────────────────────────────────────┐
-│                      Agentic LLM Generation (Groq)                        │
-│   - Query condensation over multi-turn conversation memory                │
-│   - Vercel AI SDK Tool Calling: refineSearch for multi-step retrieval     │
-│   - Server-Sent Events (SSE) token streaming + structured citations       │
-└───────────────────────────────────────────────────────────────────────────┘
+                           STREAMING SSE TO CLIENT
+                         (Confidence + Citations + Text)
+```
+
+---
+
+## 📁 Repository Structure
+
+```
+cortex/
+├── client/                     # React + Vite Frontend
+│   ├── src/
+│   │   ├── components/         # ChatView, CitationCard, Sidebar, NewProjectModal
+│   │   ├── api.ts              # REST API & SSE streaming client
+│   │   ├── types.ts            # TypeScript interfaces
+│   │   └── App.tsx             # Root application cockpit
+│   └── vite.config.ts
+├── server/                     # Express + TypeScript Backend
+│   ├── eval/                   # Automated RAG evaluation benchmark
+│   │   ├── eval-dataset.json   # Golden test cases (questions, expected sources/keywords)
+│   │   └── run-eval.ts         # Benchmark evaluation runner
+│   ├── src/
+│   │   ├── config.ts           # Centralized typed configuration & validator
+│   │   ├── db/                 # PostgreSQL pool, init, and schema reference
+│   │   ├── ingestion/          # File, URL, and GitHub extraction adapters + pipeline
+│   │   ├── middleware/         # Multi-user API key and demo auth
+│   │   ├── rag/                # Chunker (code-aware), embedder (ONNX), vector-store
+│   │   ├── routes/             # Projects, chat (SSE), conversations, auth routes
+│   │   ├── services/           # ChatService, ConversationService, SyncService, UserService
+│   │   └── index.ts            # Server entrypoint
+│   └── tests/                  # Vitest unit, isolation, and integration test suite
+├── demo-data/                  # Sample datasets for verification (Forex Academy, NexusTrade)
+├── docker-compose.yml          # PostgreSQL 16 + pgvector container
+└── README.md
 ```
 
 ---
@@ -98,56 +189,58 @@
 
 ### 1. Prerequisites
 - **Node.js**: `>= 20.0.0`
-- **Docker**: For running PostgreSQL + pgvector
-- **Groq API Key**: Get a free API key at [console.groq.com](https://console.groq.com)
+- **Docker**: For running PostgreSQL with pgvector
+- **Groq API Key**: Free at [console.groq.com](https://console.groq.com)
 
-### 2. Setup Environment
+### 2. Clone & Configure
 ```bash
 # Clone the repository
-git clone https://github.com/your-username/cortex.git
+git clone https://github.com/ahsanrind01/cortex.git
 cd cortex
 
-# Copy environment template
+# Create your environment file from the template
 cp .env.example .env
 ```
 
-Edit `.env` and add your Groq API key:
+Edit `.env` with your settings:
 ```env
 PORT=3001
 DATABASE_URL=postgres://postgres:postgrespassword@localhost:5434/cortex
-GROQ_API_KEY=gsk_your_groq_api_key
+GROQ_API_KEY=gsk_your_actual_groq_api_key_here
 ```
 
 ### 3. Start Database & Install Dependencies
 ```bash
-# Start PostgreSQL 16 with pgvector container on port 5434
+# Start PostgreSQL 16 + pgvector container on port 5434
 npm run db:up
 
-# Install root, server, and client dependencies
+# Install root, backend, and frontend dependencies
 npm install
 npm install --prefix server
 npm install --prefix client
 ```
 
-### 4. Run Development Servers
+### 4. Launch Development Servers
 ```bash
 npm run dev
 ```
-- **Web App UI**: `http://localhost:5173`
-- **Backend API**: `http://localhost:3001`
+
+- **Frontend Application**: [http://localhost:5173](http://localhost:5173)
+- **Backend API Server**: [http://localhost:3001](http://localhost:3001)
 
 ---
 
-## 🧪 Testing & Evaluation Benchmark
+## 🧪 Testing & Evaluation
 
-### 1. Automated Test Suite (35 Tests)
-Runs unit and integration tests for chunking, vector isolation, hybrid search, dedup, memory, and multi-user auth:
+### Automated Test Suite (38 Tests)
+Runs full unit and integration tests across chunkers, vector store isolation, hybrid search, deduplication, multi-turn memory, multi-source additions, and multi-tenant security:
+
 ```bash
-npm test
+cd server && npm test
 ```
 
-### 2. RAG Evaluation Harness (`npm run eval`)
-Cortex includes an automated retrieval & grounding benchmark comparing queries against golden datasets:
+### RAG Evaluation Benchmark (`npm run eval`)
+Cortex includes an automated retrieval and grounding evaluation benchmark against golden datasets:
 
 ```bash
 cd server && npm run eval
@@ -165,18 +258,18 @@ cd server && npm run eval
 ----------------------------------------------------------------------------------------------------------------------
 ID        Recall@5    KW Match    Confidence    Latency     Top Retrieved Source
 ----------------------------------------------------------------------------------------------------------------------
-forex-01  ✅ PASS      50%         MEDIUM        824ms       Forex_Academy_Curriculum_and_Policies.txt
-forex-02  ✅ PASS      67%         LOW           890ms       Forex_Academy_Curriculum_and_Policies.txt
-forex-03  ✅ PASS      100%        MEDIUM        844ms       Forex_Academy_Curriculum_and_Policies.txt
-nexus-01  ✅ PASS      50%         LOW           707ms       NexusTrade_Architecture_and_Spec.md
-nexus-02  ✅ PASS      50%         LOW           987ms       NexusTrade_Architecture_and_Spec.md
-nexus-03  ✅ PASS      100%        MEDIUM        889ms       NexusTrade_Architecture_and_Spec.md
+forex-01  ✅ PASS      50%         MEDIUM        1079ms      Forex_Academy_Curriculum_and_Policies.txt
+forex-02  ✅ PASS      67%         LOW           1033ms      Forex_Academy_Curriculum_and_Policies.txt
+forex-03  ✅ PASS      100%        MEDIUM        1248ms      Forex_Academy_Curriculum_and_Policies.txt
+nexus-01  ✅ PASS      50%         LOW           881ms       NexusTrade_Architecture_and_Spec.md
+nexus-02  ✅ PASS      100%        LOW           1571ms      NexusTrade_Architecture_and_Spec.md
+nexus-03  ✅ PASS      100%        MEDIUM        1272ms      NexusTrade_Architecture_and_Spec.md
 ----------------------------------------------------------------------------------------------------------------------
 
 📊 =================== BENCHMARK SUMMARY ===================
    🎯 Top-K Source Recall:     100.0% (6/6)
-   📝 Keyword Grounding Score: 69.4%
-   ⚡ Average Query Latency:   857 ms
+   📝 Keyword Grounding Score: 77.8%
+   ⚡ Average Query Latency:   1181 ms
 ============================================================
 
 ✅ Evaluation Benchmark Passed Successfully!
@@ -186,26 +279,41 @@ nexus-03  ✅ PASS      100%        MEDIUM        889ms       NexusTrade_Archite
 
 ## 📡 REST API Reference
 
-### Knowledge Bases & Sources
-- `GET /api/projects`: List all knowledge bases.
-- `POST /api/projects`: Create a new knowledge base with initial source.
-- `GET /api/projects/:id`: Get knowledge base details.
-- `DELETE /api/projects/:id`: Delete knowledge base and all chunks.
-- `GET /api/projects/:id/sources`: List all ingested sources for a project.
-- `POST /api/projects/:id/sources`: Add a new source (file, url, github) to an existing project.
-- `DELETE /api/projects/:id/sources/:sourceId`: Remove a single source and its chunks.
-- `POST /api/projects/:id/sources/:sourceId/sync`: Trigger differential re-sync for a live source.
+### Projects & Sources
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/projects` | List all projects owned by the authenticated user. |
+| `POST` | `/api/projects` | Ingest initial document/URL/repo and create a new project. |
+| `GET` | `/api/projects/:id` | Get project details and total chunk count. |
+| `DELETE` | `/api/projects/:id` | Delete project, ingestions, conversations, and all vector chunks. |
+| `GET` | `/api/projects/:id/sources` | List all ingested sources attached to a project. |
+| `POST` | `/api/projects/:id/sources` | Incrementally add a new source (file, URL, GitHub repo) to an existing project. |
+| `DELETE` | `/api/projects/:id/sources/:sourceId`| Remove an individual source and prune its vector chunks without deleting the project. |
+| `POST` | `/api/projects/:id/sources/:sourceId/sync` | Trigger differential re-sync for a live URL or GitHub source. |
 
-### Conversational Chat & Streaming
-- `POST /api/projects/:id/chat`: Grounded JSON chat response.
-- `POST /api/projects/:id/chat/stream` (or `?stream=true`): Server-Sent Events (SSE) streaming with `sources`, `confidence`, `delta`, and `done` events.
+### Grounded Chat & Streaming
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `POST` | `/api/projects/:id/chat` | Generate a non-streaming grounded JSON response with citations and confidence score. |
+| `POST` | `/api/projects/:id/chat/stream` | Stream tokens in real time via Server-Sent Events (SSE) with `sources`, `confidence`, `delta`, and `done` events. |
 
 ### Conversations & Export
-- `GET /api/projects/:id/conversations`: List conversations.
-- `POST /api/projects/:id/conversations`: Create conversation.
-- `GET /api/projects/:id/conversations/:convId/messages`: Get message history.
-- `GET /api/projects/:id/conversations/:convId/export`: Export conversation as Markdown file.
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/projects/:id/conversations` | List conversation threads for a project. |
+| `POST` | `/api/projects/:id/conversations` | Create a new conversation thread. |
+| `GET` | `/api/projects/:id/conversations/:convId/messages` | Fetch chronological message history with citations. |
+| `GET` | `/api/projects/:id/conversations/:convId/export` | Download complete conversation history as a formatted Markdown file. |
+| `DELETE` | `/api/projects/:id/conversations/:convId` | Delete conversation and its messages. |
 
-### Multi-User Authentication
-- `POST /api/auth/register`: Register user and get secure API key (`ctx_...`).
-- `GET /api/auth/me`: Get current authenticated user profile.
+### Authentication
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `POST` | `/api/auth/register` | Register a new user and generate a prefixed API key (`ctx_...`). |
+| `GET` | `/api/auth/me` | Fetch authenticated user profile. |
+
+---
+
+## 📄 License
+
+Distributed under the MIT License. See `LICENSE` for details.
