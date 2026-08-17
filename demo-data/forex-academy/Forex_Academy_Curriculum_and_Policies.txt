@@ -1,0 +1,37 @@
+# Forex Academy: Master Trading Curriculum & Operational Policies
+
+## 1. Academy Overview
+The Forex Academy is an institutional currency trading program designed to train retail and proprietary traders in quantitative risk management, technical price action analysis, and macroeconomic market dynamics.
+
+## 2. Core Trading Principles & Risk Management Policies
+All students and certified prop traders must strictly adhere to the following non-negotiable risk rules:
+
+1. **Maximum Capital Risk Per Trade**: No single position may risk more than 1.5% of the total account equity. If a trader violates this rule, their prop trading permissions will be suspended for 14 calendar days.
+2. **Daily Drawdown Limit**: The maximum allowable drawdown in any single 24-hour trading window is 4.0%. Reaching 4.0% loss triggers an automatic kill switch that closes all open market orders and disables order entry until 00:00 UTC the following day.
+3. **Maximum Trailing Drawdown**: Overall maximum account drawdown cannot exceed 8.0% from the high-water mark.
+4. **Mandatory Stop-Loss Placement**: Every market and limit order MUST have a predefined Stop-Loss (SL) entered synchronously with order placement. Naked positions (trading without a hard stop-loss) result in immediate account disqualification.
+5. **Weekend Holding Policy**: All high-leverage Forex positions (greater than 10:1 leverage) must be closed on Friday by 20:45 UTC to prevent weekend gap risk, unless a specific swing trading waiver is granted in writing by the Chief Risk Officer.
+
+## 3. High-Impact News Trading Rules
+- Trading the foreign exchange market during Tier 1 macroeconomic releases (US Non-Farm Payrolls [NFP], Consumer Price Index [CPI], Federal Open Market Committee [FOMC] rate decisions) is prohibited within a 5-minute buffer before and 5-minute buffer after the announcement.
+- Pending orders placed during the Tier 1 window will be automatically purged by the risk engine.
+
+## 4. Course Curriculum Modules
+- **Module 1: Market Microstructure and Order Flow**
+  - Understanding the Interbank Forex Market, Electronic Communication Networks (ECNs), and liquidity providers.
+  - Bid-Ask spread dynamics, slippage models, and depth of market (DOM).
+- **Module 2: Advanced Technical Price Action**
+  - Institutional Order Blocks, Fair Value Gaps (FVG), and Liquidity Sweeps.
+  - Multi-timeframe trend confluence (Weekly -> Daily -> 4H -> 15m).
+- **Module 3: Global Macro & Central Bank Policy**
+  - Interest rate differentials, yield curves, and sovereign bond spreads.
+  - Currency correlation matrix: EUR/USD, GBP/USD, USD/JPY, and commodity currencies (AUD, CAD, NZD).
+- **Module 4: Algorithmic Backtesting & Execution**
+  - Python-based backtesting using historical tick data.
+  - Calculating Sharpe ratio, Sortino ratio, Profit Factor, and Maximum Consecutive Losses.
+
+## 5. Certification and Account Allocation
+To graduate to funded status, students must complete a two-phase evaluation:
+- **Phase 1 Evaluation**: Achieve an 8% net profit target within 60 calendar days without breaching the 4% daily or 8% maximum drawdown. Minimum of 10 active trading days required.
+- **Phase 2 Verification**: Achieve a 5% net profit target within 60 calendar days under identical risk limits.
+- **Funded Capital**: Successful graduates receive an initial funded allocation of $100,000 with an 80/20 profit split in favor of the trader, scaling up to $1,000,000 upon 3 consecutive profitable quarters.

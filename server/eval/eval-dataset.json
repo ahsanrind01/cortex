@@ -1,0 +1,50 @@
+[
+  {
+    "id": "forex-01",
+    "project": "Forex Academy",
+    "source_file": "Forex_Academy_Curriculum_and_Policies.txt",
+    "question": "What is the maximum risk per trade allowed at Forex Academy?",
+    "expected_source": "Forex_Academy_Curriculum_and_Policies.txt",
+    "expected_keywords": ["1.5%", "risk"]
+  },
+  {
+    "id": "forex-02",
+    "project": "Forex Academy",
+    "source_file": "Forex_Academy_Curriculum_and_Policies.txt",
+    "question": "What is the daily drawdown limit and what happens when it is reached?",
+    "expected_source": "Forex_Academy_Curriculum_and_Policies.txt",
+    "expected_keywords": ["4.0%", "drawdown", "kill switch"]
+  },
+  {
+    "id": "forex-03",
+    "project": "Forex Academy",
+    "source_file": "Forex_Academy_Curriculum_and_Policies.txt",
+    "question": "When must all high-leverage Forex positions be closed before the weekend?",
+    "expected_source": "Forex_Academy_Curriculum_and_Policies.txt",
+    "expected_keywords": ["Friday", "20:45", "UTC"]
+  },
+  {
+    "id": "nexus-01",
+    "project": "NexusTrade Engine",
+    "source_file": "NexusTrade_Architecture_and_Spec.md",
+    "question": "What programming language is the NexusTrade matching engine written in?",
+    "expected_source": "NexusTrade_Architecture_and_Spec.md",
+    "expected_keywords": ["Go", "matching engine"]
+  },
+  {
+    "id": "nexus-02",
+    "project": "NexusTrade Engine",
+    "source_file": "NexusTrade_Architecture_and_Spec.md",
+    "question": "Which Kafka topic is used for inbound orders and how are orders sequenced?",
+    "expected_source": "NexusTrade_Architecture_and_Spec.md",
+    "expected_keywords": ["orders.inbound", "FIFO"]
+  },
+  {
+    "id": "nexus-03",
+    "project": "NexusTrade Engine",
+    "source_file": "NexusTrade_Architecture_and_Spec.md",
+    "question": "What is the target p99 latency SLA for matching order execution in NexusTrade?",
+    "expected_source": "NexusTrade_Architecture_and_Spec.md",
+    "expected_keywords": ["latency", "p99"]
+  }
+]
